@@ -16,6 +16,7 @@ options = PoseLandmarkerOptions(
     num_poses=1,
 )
 
+bones = [(12,11),(24,23),(12,24),(11,23),(24,26),(23,25),(26,28),(25,27),(12,14),(11,13),(14,16),(13,15)]
 def get_and_print_landmark_coordinates(result, width, height,limb_index):
     scaled_x = int(result.pose_landmarks[0][limb_index].x * width)
     scaled_y = int(result.pose_landmarks[0][limb_index].y * height)
@@ -46,10 +47,13 @@ else:
                     
             result = landmarker.detect_for_video(mp_image, timestamp_ms)
             if result.pose_landmarks:
-
-                scaled_x, scaled_y = get_and_print_landmark_coordinates(result, width, height, 0)  
-                cv2.circle(mirrored_frame, (scaled_x, scaled_y), 5, (0, 255, 0), -1)
-
+                for pair in bones:
+                    if result.pose_landmarks[0][pair[0]].visibility < 0.5 or result.pose_landmarks[0][pair[1]].visibility < 0.5:
+                        continue
+                    scaled_x1, scaled_y1 = get_and_print_landmark_coordinates(result, width, height, pair[0])
+                    scaled_x2, scaled_y2 = get_and_print_landmark_coordinates(result, width, height, pair[1])
+                    cv2.line(mirrored_frame, (scaled_x1, scaled_y1), (scaled_x2, scaled_y2), (0, 255, 0), 2)
+                    cv2.circle(mirrored_frame, (scaled_x1, scaled_y1), 7, (0, 255, 0), -1)
             else:
                 print("Failed to find person.")
 
