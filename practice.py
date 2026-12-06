@@ -4,7 +4,7 @@ import numpy as np
 import mediapipe as mp
 import collections
 
-capture = cv2.VideoCapture("C:/Users/Nebula PC/Downloads/IMG_1084.mov")
+capture = cv2.VideoCapture("C:\\Users\\Nebula PC\\Downloads\\IMG_1087 (1).mov")
 
 BaseOptions = mp.tasks.BaseOptions
 PoseLandmarker = mp.tasks.vision.PoseLandmarker
@@ -41,6 +41,10 @@ moving_down = False
 
 up_threshold = 165
 down_threshold = 60
+shallow_threshold = 100
+
+lowest_knee_angle = shallow_threshold  # Initialize to shallow threshold
+feedback = ""
 
 if (capture.isOpened() == False):
     print("Error opening video stream or file")
@@ -117,21 +121,29 @@ else:
 
             if len(knee_stores):
                 knee_avg = sum(knee_stores) / len(knee_stores) 
+                lowest_knee_angle = min(lowest_knee_angle, knee_avg) if 'lowest_knee_angle' in locals() else knee_avg
 
-                cv2.putText(mirrored_frame, f"Knee Angle: {knee_avg:.0f} degrees", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+                cv2.putText(mirrored_frame, f"Knee Angle: {knee_avg:.0f} degrees", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
             
             
                 # state changes based on knee angles
                 prev_state = moving_down
-                if knee_avg < down_threshold :
+                if knee_avg < shallow_threshold: 
                     moving_down = True
                 elif knee_avg > up_threshold :
                     moving_down = False
 
                 if prev_state == True and prev_state != moving_down:
                     rep += 1
+                    if(lowest_knee_angle > down_threshold):
+                        feedback = "Go deeper!"
+                    else:
+                        feedback = ""
+                    lowest_knee_angle = up_threshold  # reset for next rep
 
-            cv2.putText(mirrored_frame, f"Reps: {rep}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+            cv2.putText(mirrored_frame, f"Reps: {rep}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
+            if feedback:
+                cv2.putText(mirrored_frame, feedback, (10, 110), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
             cv2.imshow('Mirrored Frame', mirrored_frame)
             
             if cv2.waitKey(25) & 0xFF == ord('q'):
