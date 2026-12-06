@@ -4,7 +4,7 @@ import numpy as np
 import mediapipe as mp
 import collections
 
-capture = cv2.VideoCapture("C:\\Users\\Nebula PC\\Downloads\\IMG_1089.mov")
+capture = cv2.VideoCapture("C:\\Users\\Nebula PC\\Downloads\\IMG_1094.mov")
 
 BaseOptions = mp.tasks.BaseOptions
 PoseLandmarker = mp.tasks.vision.PoseLandmarker
@@ -12,7 +12,7 @@ PoseLandmarkerOptions = mp.tasks.vision.PoseLandmarkerOptions
 VisionRunningMode = mp.tasks.vision.RunningMode
 
 options = PoseLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path="C:\\Users\\Nebula PC\\form_checker\\pose_landmarker_lite.task"),
+    base_options=BaseOptions(model_asset_path="pose_landmarker_lite.task"),
     running_mode=VisionRunningMode.VIDEO,
     num_poses=1,
 )
