@@ -4,7 +4,7 @@ import numpy as np
 import mediapipe as mp
 import collections
 
-capture = cv2.VideoCapture("C:\\Users\\Nebula PC\\Downloads\\IMG_1087 (1).mov")
+capture = cv2.VideoCapture("C:\\Users\\Nebula PC\\Downloads\\IMG_1089.mov")
 
 BaseOptions = mp.tasks.BaseOptions
 PoseLandmarker = mp.tasks.vision.PoseLandmarker
