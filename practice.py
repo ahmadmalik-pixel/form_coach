@@ -2,7 +2,7 @@ import cv2
 import math
 import numpy as np
 import mediapipe as mp
-
+import collections
 
 capture = cv2.VideoCapture("C:/Users/Nebula PC/Downloads/IMG_1084.mov")
 
@@ -33,6 +33,11 @@ def calculate_angle(vector1, vector2):
     if vector1 and vector2:
         return (math.degrees(math.acos(np.clip(a, -1, 1))))
 
+knee_stores = collections.deque(maxlen=3)
+passed = 0
+
+chosen_leg = None
+moving_down = False
 
 if (capture.isOpened() == False):
     print("Error opening video stream or file")
@@ -56,7 +61,7 @@ else:
             h_r_k_vector = None
             h_l_k_vector = None 
             r_l_vector = None
-            l_l_vector = None   
+            l_l_vector = None  
 
             mirrored_frame = cv2.flip(frame, 1)
             frame_rgb = cv2.cvtColor(mirrored_frame, cv2.COLOR_BGR2RGB)
@@ -85,16 +90,41 @@ else:
                     elif pair == (25,27):
                         l_l_vector = (scaled_x2 - scaled_x1, scaled_y2 - scaled_y1)   
 
+
+                if chosen_leg is None:
+                    pose = result.pose_landmarks[0]
+                    left_score = min(pose[23].visibility, pose[25].visibility, pose[27].visibility)
+                    right_score = min(pose[24].visibility, pose[26].visibility, pose[28].visibility)
+                    chosen_leg = "left" if left_score > right_score else "right"
+                    print(f"Chosen leg: {chosen_leg}")
+
+
             else:
                 print("Failed to find person.")
-
-            if h_r_k_vector and r_l_vector:
-                right_knee_angle = calculate_angle(h_r_k_vector, r_l_vector)
-                print(f"Right Knee Angle: {right_knee_angle:.2f} degrees")
-            if h_l_k_vector and l_l_vector:
-                left_knee_angle = calculate_angle(h_l_k_vector, l_l_vector)
-                print(f"Left Knee Angle: {left_knee_angle:.2f} degrees")
                 
+
+            if chosen_leg == "right" and h_r_k_vector and r_l_vector:
+                right_knee_angle = calculate_angle(h_r_k_vector, r_l_vector)
+                knee_stores.append(right_knee_angle)
+                print(f"Right Knee Angle: {right_knee_angle:.2f} degrees")
+            if chosen_leg == "left" and h_l_k_vector and l_l_vector:
+                left_knee_angle = calculate_angle(h_l_k_vector, l_l_vector)
+                knee_stores.append(left_knee_angle)
+                print(f"Left Knee Angle: {left_knee_angle:.2f} degrees")
+
+            if len(knee_stores):
+                knee_avg = sum(knee_stores) / len(knee_stores) 
+
+                cv2.putText(mirrored_frame, f"Knee Angle: {knee_avg:.2f} degrees", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+            
+            # state changes based on knee angles
+            if knee_avg < 80 :
+                moving_down = True
+            elif knee_avg > 100 :
+                moving_down = False
+
+            print(moving_down)
+
             cv2.imshow('Mirrored Frame', mirrored_frame)
             
             if cv2.waitKey(25) & 0xFF == ord('q'):
