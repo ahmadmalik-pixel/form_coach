@@ -4,7 +4,7 @@ import numpy as np
 import mediapipe as mp
 import collections
 
-capture = cv2.VideoCapture("C:\\Users\\Nebula PC\\Downloads\\IMG_1094.mov")
+capture = cv2.VideoCapture("video\\IMG_1094.mov")
 
 BaseOptions = mp.tasks.BaseOptions
 PoseLandmarker = mp.tasks.vision.PoseLandmarker
@@ -153,7 +153,6 @@ else:
 
 capture.release()
 cv2.destroyAllWindows()
-print(fps)
 
 
 
