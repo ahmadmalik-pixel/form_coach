@@ -1,4 +1,5 @@
 import cv2
+import math
 import numpy as np
 import mediapipe as mp
 
@@ -17,10 +18,21 @@ options = PoseLandmarkerOptions(
 )
 
 bones = [(12,11),(24,23),(12,24),(11,23),(24,26),(23,25),(26,28),(25,27),(12,14),(11,13),(14,16),(13,15)]
+
 def get_and_print_landmark_coordinates(result, width, height,limb_index):
     scaled_x = int(result.pose_landmarks[0][limb_index].x * width)
     scaled_y = int(result.pose_landmarks[0][limb_index].y * height)
     return scaled_x, scaled_y
+
+
+def limb_length(v):
+    return math.sqrt(v[0] ** 2 + v[1] ** 2)    
+
+def calculate_angle(vector1, vector2):
+    a = (vector1[0] * vector2[0] + vector1[1] * vector2[1])/(limb_length(vector1) * limb_length(vector2))
+    if vector1 and vector2:
+        return (math.degrees(math.acos(np.clip(a, -1, 1))))
+
 
 if (capture.isOpened() == False):
     print("Error opening video stream or file")
@@ -37,10 +49,15 @@ else:
         while(capture.isOpened()):
             timestamp_ms += int(1000 / fps)
             we_good, frame = capture.read()
-
+            
             if not we_good:
                 break
-            
+
+            h_r_k_vector = None
+            h_l_k_vector = None 
+            r_l_vector = None
+            l_l_vector = None   
+
             mirrored_frame = cv2.flip(frame, 1)
             frame_rgb = cv2.cvtColor(mirrored_frame, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
@@ -48,15 +65,36 @@ else:
             result = landmarker.detect_for_video(mp_image, timestamp_ms)
             if result.pose_landmarks:
                 for pair in bones:
+
                     if result.pose_landmarks[0][pair[0]].visibility < 0.5 or result.pose_landmarks[0][pair[1]].visibility < 0.5:
                         continue
+
                     scaled_x1, scaled_y1 = get_and_print_landmark_coordinates(result, width, height, pair[0])
                     scaled_x2, scaled_y2 = get_and_print_landmark_coordinates(result, width, height, pair[1])
+
                     cv2.line(mirrored_frame, (scaled_x1, scaled_y1), (scaled_x2, scaled_y2), (0, 255, 0), 2)
                     cv2.circle(mirrored_frame, (scaled_x1, scaled_y1), 7, (0, 255, 0), -1)
+                    cv2.circle(mirrored_frame, (scaled_x2, scaled_y2), 7, (0, 255, 0), -1)
+
+                    if pair == (24,26):
+                        h_r_k_vector = (scaled_x1 - scaled_x2, scaled_y1 - scaled_y2)
+                    elif pair == (23,25):
+                        h_l_k_vector = (scaled_x1 - scaled_x2, scaled_y1 - scaled_y2)
+                    elif pair == (26,28):
+                        r_l_vector = (scaled_x2 - scaled_x1, scaled_y2 - scaled_y1)
+                    elif pair == (25,27):
+                        l_l_vector = (scaled_x2 - scaled_x1, scaled_y2 - scaled_y1)   
+
             else:
                 print("Failed to find person.")
 
+            if h_r_k_vector and r_l_vector:
+                right_knee_angle = calculate_angle(h_r_k_vector, r_l_vector)
+                print(f"Right Knee Angle: {right_knee_angle:.2f} degrees")
+            if h_l_k_vector and l_l_vector:
+                left_knee_angle = calculate_angle(h_l_k_vector, l_l_vector)
+                print(f"Left Knee Angle: {left_knee_angle:.2f} degrees")
+                
             cv2.imshow('Mirrored Frame', mirrored_frame)
             
             if cv2.waitKey(25) & 0xFF == ord('q'):
