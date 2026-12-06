@@ -34,10 +34,13 @@ def calculate_angle(vector1, vector2):
         return (math.degrees(math.acos(np.clip(a, -1, 1))))
 
 knee_stores = collections.deque(maxlen=3)
-passed = 0
+rep = 0
 
 chosen_leg = None
 moving_down = False
+
+up_threshold = 165
+down_threshold = 60
 
 if (capture.isOpened() == False):
     print("Error opening video stream or file")
@@ -115,16 +118,20 @@ else:
             if len(knee_stores):
                 knee_avg = sum(knee_stores) / len(knee_stores) 
 
-                cv2.putText(mirrored_frame, f"Knee Angle: {knee_avg:.2f} degrees", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+                cv2.putText(mirrored_frame, f"Knee Angle: {knee_avg:.0f} degrees", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
             
-            # state changes based on knee angles
-            if knee_avg < 80 :
-                moving_down = True
-            elif knee_avg > 100 :
-                moving_down = False
+            
+                # state changes based on knee angles
+                prev_state = moving_down
+                if knee_avg < down_threshold :
+                    moving_down = True
+                elif knee_avg > up_threshold :
+                    moving_down = False
 
-            print(moving_down)
+                if prev_state == True and prev_state != moving_down:
+                    rep += 1
 
+            cv2.putText(mirrored_frame, f"Reps: {rep}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
             cv2.imshow('Mirrored Frame', mirrored_frame)
             
             if cv2.waitKey(25) & 0xFF == ord('q'):
